@@ -17,3 +17,12 @@ iverilog -g2012 -o width_conv_sim width_up.v width_down.v width_gearbox.v \
     ../Pipeline_Skid/skid_buffer.v tb_width_conv.v
 vvp -n width_conv_sim
 echo "波形: width_conv.vcd"
+
+# 满 FIFO 和拼接槽之间的反压；也覆盖非 2 的幂的比例。
+fifo_sim=$(mktemp)
+trap 'rm -f "$fifo_sim"' EXIT
+for ratio in 1 2 3; do
+    iverilog -g2012 -s tb_width_up_fifo -Ptb_width_up_fifo.RATIO="$ratio" \
+        -o "$fifo_sim" width_up.v ../FIFO/fifo_sync.v width_up_fifo.v tb_width_up_fifo.v
+    vvp -n "$fifo_sim"
+done
